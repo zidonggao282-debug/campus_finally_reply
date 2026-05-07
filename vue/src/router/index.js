@@ -36,6 +36,7 @@ const routes = [
     }
   },
   //下面都是前台路由
+  // /front 作为普通用户前台容器页，内部通过 children 切换首页、搜索、发布、订单、聊天等功能
   {
     path: '/front',
     name: 'Front',

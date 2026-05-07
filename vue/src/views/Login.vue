@@ -19,6 +19,8 @@ const roleOptions = [
 ]
 
 // 登录表单
+// 前端会把用户名、密码、角色一起提交给 /web/login
+// 后端再根据 role 决定走用户登录还是管理员登录逻辑
 const account = reactive({
   username: '',
   password: '',
@@ -49,9 +51,12 @@ const login = () => {
   userFormInst.value.validate((valid) => {
     // 如果合法
     if (valid) {
+      // 提交到后端统一登录入口 /web/login
       request.post('/web/login', account).then((res) => {
         if (res.code === '200') {
+          // 登录成功后把账号信息和 token 持久化到本地缓存
           localStorage.setItem('account', JSON.stringify(res.data))
+          // 根据角色跳转到不同系统首页
           if (res.data.role === 'ROLE_ADMIN') {
             router.push('/back/home')
           } else {

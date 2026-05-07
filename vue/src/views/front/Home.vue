@@ -9,6 +9,7 @@ const router = useRouter()
 
 const banners = ref([])
 const loadBanner = () => {
+  // 首页轮播图数据
   request.get("/banner").then(res => {
     banners.value = res.data
   })
@@ -16,6 +17,7 @@ const loadBanner = () => {
 
 const notices = ref([])
 const loadNotice = () => {
+  // 首页顶部公告轮播数据
   request.get("/notice").then(res => {
     notices.value = res.data
   })
@@ -23,6 +25,7 @@ const loadNotice = () => {
 
 const types = ref([])
 const loadType = () => {
+  // 左侧全部分类列表
   request.get("/type").then(res => {
     types.value = res.data
   })
@@ -30,6 +33,7 @@ const loadType = () => {
 
 const recommendTypes = ref([])
 const loadRecommendType = () => {
+  // 首页推荐分类卡片，每个分类下附带热门商品列表
   request.get("/type/front").then(res => {
     recommendTypes.value = res.data
   })
@@ -37,6 +41,7 @@ const loadRecommendType = () => {
 
 const goods = ref([])
 const loadGoods = () => {
+  // 首页精选商品，后端按浏览量倒序返回前 12 条已上架商品
   request.get("/goods/front").then(res => {
     goods.value = res.data
   })
@@ -44,6 +49,7 @@ const loadGoods = () => {
 
 const users = ref([]);
 const loadUser = () => {
+  // 为商品卡片补充卖家昵称与头像
   request.get('/user/front').then(res => {
     users.value = res.data;
   });
