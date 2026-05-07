@@ -6,12 +6,13 @@ import { useRouter } from 'vue-router'
 import { StarFilled,ChatDotSquare } from '@element-plus/icons-vue';
 const router = useRouter()
 const goods = ref([])
-// 响应式数据
+// 收藏列表支持按商品名关键字分页查询
 const keyword = ref('')
 const pageNum = ref(1)
 const pageSize = ref(12)
 const total = ref(0)
 const load = () => {
+  // 收藏页本质上还是查商品，只是后端会先按当前登录人过滤其收藏记录
   request.get("/goods/collect/page", {
     params: {
       pageNum: pageNum.value,
@@ -43,6 +44,7 @@ const handleCurrentChange = (newPageNum) => {
 }
 
 const cancel = (id) => {
+  // 这里传的是商品 id，后端会按“当前登录用户 + 商品 id”删除收藏关系
   request.delete('/collect/' + id).then(res => {
     if (res.code === '200') {
       ElMessage.success('取消收藏成功')
@@ -53,6 +55,7 @@ const cancel = (id) => {
 
 
 onMounted(() => {
+  // 页面进入时立即加载我的收藏商品列表
   load()
 })
 </script>

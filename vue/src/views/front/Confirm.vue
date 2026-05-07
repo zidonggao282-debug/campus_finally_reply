@@ -8,15 +8,18 @@ const route = useRoute()
 const router = useRouter()
 
 const address = ref([])
+// 记录当前被选中的地址 id，下单时只提交这一条地址
 const selectedAddressId = ref(null)
 const storedAccount = localStorage.getItem('account')
 const account = ref(storedAccount ? JSON.parse(storedAccount) : {})
 
 
+// 购买入口会把商品 id 放到 query 中传进来
 const id = route.query.id
 const goods = ref()
 
 const load = () => {
+  // 重新读取商品详情，防止详情页跳转到确认页期间商品状态已变化
   request.get("/goods/" + id).then(res => {
     goods.value = res.data
   })
@@ -25,6 +28,7 @@ const load = () => {
 // 加载收货地址
 const loadAddress = () => {
 
+  // 只会返回当前登录用户自己的地址列表
   request.get('/address').then(res => {
     address.value = res.data
     if (res.data.length > 0 && !selectedAddressId.value) {
@@ -47,6 +51,7 @@ const confirmOrder = () => {
     ElMessage.error('商品未上架或已卖出，请联系卖家确认')
     return;
   }
+  // 提交商品 id 和地址 id，后端自动生成订单号、买卖双方、收货信息快照和订单状态
   request.post('/orders', {
     itemId: id,
     addressId: selectedAddressId.value
@@ -61,6 +66,7 @@ const confirmOrder = () => {
 }
 
 onMounted(() => {
+  // 确认页需要同时具备商品信息和地址信息，缺一不可
   load()
   loadAddress()
 })

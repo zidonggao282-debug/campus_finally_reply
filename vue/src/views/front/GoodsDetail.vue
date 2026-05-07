@@ -11,15 +11,18 @@ const route = useRoute()
 const router = useRouter()
 
 const goods = ref({})
+// 详情页商品 id 通过路由 query 传入，例如 /front/goodsDetail?id=12
 const id = route.query.id
 const storedAccount = localStorage.getItem('account')
 const account = ref(storedAccount ? JSON.parse(storedAccount) : {})
 const load = () => {
+  // 未登录游客走兼容旧接口，已登录用户走新详情接口，以便后端顺带返回收藏状态
   const detailRequest = account.value.id == null
       ? request.get('/goods/selectById', { params: { id } })
       : request.get("/goods/" + id)
   detailRequest.then(res => {
     goods.value = res.data
+    // 把主图和更多图片整合成统一图片列表，方便详情页轮播/缩略图渲染
     const imageParts = [goods.value.img, goods.value.imgList]
         .filter(Boolean)
         .join(',')
@@ -32,20 +35,24 @@ const load = () => {
 
 const currentRoomImg = ref('')
 const changeImg = (img) => {
+  // 点击缩略图后，把当前主展示图切换成用户选中的那一张
   goods.value.img = img
 }
 
 // 获取表格中显示的图片列表
 const getImageList = (imgString) => {
   if (!imgString) return [];
+  // 后端把多图按英文逗号拼接存储，这里拆成数组供 v-for 渲染
   return imgString.split(',');
 };
 
 const handleImgError = (event) => {
+  // 任意图片地址失效时统一回退到本地兜底图，避免页面出现破图
   event.target.src = fallbackImage
 }
 
 const normalizeImageUrl = (rawUrl) => {
+  // 兼容绝对地址、/web/download/ 下载地址、历史遗留文件名三种图片来源
   if (!rawUrl) return fallbackImage
   if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) return rawUrl
   if (rawUrl.startsWith('/web/download/')) return `${serverHost}${rawUrl}`
@@ -59,6 +66,7 @@ const normalizeImageUrl = (rawUrl) => {
 
 const users = ref([]);
 const loadUser = () => {
+  // 提前把前台用户列表取回来，方便根据 goods.userId 回显卖家头像和昵称
   request.get('/user/front').then(res => {
     users.value = res.data;
   });
@@ -70,6 +78,7 @@ const buy = (id) => {
     return;
   }
 
+  // 进入确认订单页，后续由 Confirm.vue 再次校验地址和商品状态
   router.push(`/front/confirm?id=${id}`);
 };
 
@@ -78,6 +87,7 @@ const startChat = () => {
     ElMessage.warning("请登录")
     return
   }
+  // 带着卖家 userId 进入聊天页，用于自动创建或定位对话
   router.push('/front/chat?userId=' + goods.value.userId)
 }
 
@@ -90,6 +100,7 @@ const collect = (id) => {
     itemId: id,
     userId: account.value.id
   }
+  // 收藏接口后端会以 token 中的当前登录人为准，前端 userId 只是展示性传参
   request.post("/collect", data).then(res => {
     if (res.code === '200') {
       goods.value.isCollected = true
@@ -102,6 +113,7 @@ const collect = (id) => {
 }
 
 onMounted(() => {
+  // 页面初始化时同时拉取商品详情和卖家列表，保证头部卖家卡片能正确展示
   load()
   loadUser()
 })

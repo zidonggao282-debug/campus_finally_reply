@@ -10,6 +10,7 @@ const pageNum = ref(1)
 const pageSize = ref(-1)
 
 const load = () => {
+  // 地址管理页走分页接口，但这里 pageSize = -1，等价于一次性取回当前用户全部地址
   request.get("/address/page", {
     params: {
       pageNum: pageNum.value,
@@ -28,6 +29,7 @@ const dialogFormVisible = ref(false)
 
 const handleAdd = () => {
 
+  // 新增地址时清空表单，避免复用上一次编辑残留数据
   form.value = {}
   dialogFormVisible.value = true
 }
@@ -36,6 +38,7 @@ const handleEdit = (row) => {
   form.value = JSON.parse(JSON.stringify(row))
 
   if (form.value.address) {
+    // 数据库存的是“省/市/区”字符串，编辑时要拆成数组回填级联选择器
     form.value.address = form.value.address.split('/');
   } else {
     form.value.address = [];
@@ -59,6 +62,7 @@ const del = (id) => {
 const save = () => {
 
   if (form.value.address) {
+    // 级联选择器提交的是数组，保存前重新拼成后端表结构需要的字符串
     form.value.address = form.value.address.join('/');
   } else {
     form.value.address = '';
