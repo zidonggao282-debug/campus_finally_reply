@@ -16,6 +16,7 @@ const form = ref({
 
 const types = ref([])
 const loadType = () => {
+  // 发布商品前先加载全部商品分类，供用户选择 typeId
   request.get('/type').then(res => {
     types.value = res.data
   })
@@ -26,10 +27,12 @@ loadType()
 const imgList = ref([])
 
 const handleImgUploadSuccess = (res) => {
+  // 商品主图上传成功后，直接回写到表单 img 字段
   form.value.img = res
 }
 
 const handleImgListUploadSuccess = (res) => {
+  // 更多图片上传成功后追加到图片列表，最终会用逗号拼接保存
   imgList.value.push(res)
 }
 
@@ -41,6 +44,7 @@ const htmlContent = ref('')
 const editorRefContent = shallowRef()
 
 const customUpload = (file, insertFn) => {
+  // 富文本编辑器图片/视频自定义上传逻辑，走统一 /web/upload 接口
   const formData = new FormData()
   formData.append('file', file)
   axios({
@@ -93,11 +97,15 @@ const handleSubmit = () => {
 
   const submitData = {
     ...form.value,
+    // 更多图片以逗号分隔字符串的形式提交给后端 goods.imgList 字段
     imgList: imgList.value.length > 0 ? imgList.value.join(',') : '',
+    // 富文本编辑器中的 HTML 内容直接写入商品详情字段 content
     content: htmlContent.value,
+    // 地区级联选择器返回数组，这里拼接成 省/市/区 字符串
     place: form.value.place.length > 0 ? form.value.place.join('/') : ''
   }
 
+  // 发布闲置商品
   request.post('/goods', submitData).then(res => {
     if (res.code === '200') {
       ElMessage.success('发布成功！')

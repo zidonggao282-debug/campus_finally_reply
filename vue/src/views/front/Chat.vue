@@ -10,15 +10,21 @@ const router = useRouter()
 const route = useRoute()
 
 const account = ref(localStorage.getItem('account') ? JSON.parse(localStorage.getItem('account')) : {})
+// 当前正在聊天的对象
 const chatUser = ref({})
+// 左侧会话列表
 const users = ref([])
+// 当前在线用户 id 列表，由 WebSocket 广播维护
 const userIds = ref([])
+// 当前打开会话的消息记录
 const messages = ref([])
 const text = ref('')
+// 如果是从商品详情“聊一聊”跳转，会携带卖家 userId
 const userId = ref(route.query.userId)
 const messagesContainer = ref(null)
 
 const loadUser = () => {
+  // 加载当前用户的会话列表，并在拿到列表后初始化 WebSocket 连接
   request.get('/chat/user').then(res => {
     users.value = res.data
     init()
@@ -57,12 +63,14 @@ loadUser()
 let socket = null
 
 const goBack = () => {
+  // 返回上一页，通常是商品详情页或用户主动进入聊天前所在页面
   router.go(-1)
 }
 
 const changeUser = (user) => {
 
   if (chatUser.value.id !== user.id) {
+    // 切换会话对象时先把未读数清零，再去拉取双方历史消息
     chatUser.value = user
     users.value.find(item => item.id === user.id).count = 0
     loadMessage(account.value.id, chatUser.value.id)
@@ -71,6 +79,7 @@ const changeUser = (user) => {
 }
 
 const loadMessage = (fromUserId, toUserId) => {
+  // 聊天记录按双方 userId 成对查询，既包含我发出的，也包含对方发来的
   request.get('/chat/message', {
     params: {
       fromUserId: fromUserId,
@@ -79,6 +88,7 @@ const loadMessage = (fromUserId, toUserId) => {
   }).then(res => {
     messages.value = res.data
     scrollToBottom()
+    // 当前窗口打开后，顺手把这段会话里“对方发给我”的消息标记为已读
     clear()
   })
 }
@@ -88,6 +98,7 @@ const init = () => {
   const socketUrl = "ws://localhost:9090/chatServer/" + userId;
 
   // 开启一个websocket服务
+  // 这里与后端 WebSocketServer.java 中的 /chatServer/{userId} 一一对应
   socket = new WebSocket(socketUrl)
 
   // 打开事件
@@ -154,6 +165,7 @@ const sendMessage = () => {
     return
   }
 
+  // 文字消息先构造成统一消息对象，再同时走 WebSocket 实时发送和 HTTP 持久化
   const message = {
     text: text.value,
     type: '文字',
@@ -170,6 +182,7 @@ const sendMessage = () => {
 }
 
 const sendImgMessage = (res) => {
+  // 图片上传成功后，上传接口返回图片地址，这里按“图片消息”同样走发送+落库流程
   const message = {
     text: res,
     type: '图片',
@@ -184,6 +197,7 @@ const sendImgMessage = (res) => {
 }
 
 const saveMessage = (message) => {
+  // WebSocket 负责实时通信，/chat 接口负责把消息永久保存到数据库 chat 表
   request.post('/chat', message).then(res => {
     clear()
   })
@@ -195,6 +209,7 @@ const createMessage = (message) => {
 }
 
 const scrollToBottom = () => {
+  // 等 DOM 完成渲染后把滚动条推到底部，保证新消息可见
   nextTick(() => {
     if (messagesContainer.value) {
       messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
@@ -203,6 +218,7 @@ const scrollToBottom = () => {
 }
 
 const clear = () => {
+  // 告诉后端：当前会话窗口已经打开，把对方发来的未读消息置为已读
   request.get('/chat/clear', {
     params: {
       fromUserId: account.value.id,
@@ -216,11 +232,13 @@ onBeforeUnmount(() => {
     socket.onclose = () => {
       console.log("websocket已关闭")
     }
+    // 离开聊天页时主动关闭连接，避免重复建连和在线状态残留
     socket.close()
   }
 })
 
 const handleKeydown = (e) => {
+  // 模仿常见 IM 交互：Ctrl + Enter 快捷发送文本消息
   if (e.ctrlKey && e.key === 'Enter') {
     sendMessage()
   }

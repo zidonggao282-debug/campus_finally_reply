@@ -20,6 +20,7 @@ const types = ref([])
 
 
 const load = () => {
+  // 搜索页核心接口：按关键词、分类、排序方式进行分页查询
   request.get("/goods/front/page", {
     params: {
       pageNum: pageNum.value,
@@ -37,6 +38,7 @@ const load = () => {
 }
 
 const updateSort = (sortCriterion) => {
+  // 点击“综合排序/最新发布/价格优先”时触发重新加载
   sortBy.value = sortCriterion
   load()
 }

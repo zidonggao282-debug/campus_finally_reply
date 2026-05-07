@@ -35,6 +35,7 @@ const searchForm = reactive({
 })
 
 const load = () => {
+  // 前台订单页统一走 /orders/front/page，根据身份标识、状态 tab、关键字做组合筛选
   request.get("/orders/front/page", {
     params: {
       pageNum: pageNum.value,
@@ -80,6 +81,7 @@ const loadUser = () => {
 };
 
 watch([activeTab, selectedSidebar], () => {
+  // 切换“我卖出的/我买到的”或订单状态时，重置到第一页重新查询
   pageNum.value = 1
   load()
 })
@@ -104,6 +106,7 @@ const currentPaymentLabel = computed(() => {
 })
 
 const openPaymentDialog = (order) => {
+  // 支付弹窗只负责选择支付方式和确认，真正改订单状态由 /orders/pay/{id} 完成
   currentPaymentOrder.value = order
   selectedPaymentMethod.value = 'wechat'
   paymentDialogVisible.value = true
@@ -125,6 +128,7 @@ const pay = () => {
 }
 
 const cancel = (id) => {
+  // 买家取消订单后，后端会同步把订单状态改成“交易关闭”
   request.get('/orders/cancel/' + id).then(res => {
     if (res.code === '200') {
       ElMessage.success("已取消")
@@ -136,6 +140,7 @@ const cancel = (id) => {
 }
 
 const shipment = (id) => {
+  // 卖家发货：把订单从“待发货”推进到“待收货”
   request.get('/orders/shipment/' + id).then(res => {
     if (res.code === '200') {
       ElMessage.success("发货成功")
@@ -147,6 +152,7 @@ const shipment = (id) => {
 }
 
 const receipt = (id) => {
+  // 买家确认收货：把订单流转到“交易完成”
   request.get('/orders/receipt/' + id).then(res => {
     if (res.code === '200') {
       ElMessage.success("收货成功")
