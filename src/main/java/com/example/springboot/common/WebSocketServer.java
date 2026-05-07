@@ -34,6 +34,7 @@ public class WebSocketServer {
      */
     @OnOpen
     public void onOpen(Session session, @PathParam("userId") Integer userId) {
+        // 用户进入聊天页建立 WebSocket 连接后，把 userId 与 session 绑定保存
         sessionMap.put(userId, session);
         log.info("用户加入，userId={}", userId);
         broadcastSession();
@@ -68,6 +69,7 @@ public class WebSocketServer {
         Integer fromUserId = obj.getInt("fromUserId");
         Integer toUserId = obj.getInt("toUserId");
 
+        // 根据接收方用户 id 查找其在线连接，如果在线就立即转发消息
         Session toSession = sessionMap.get(toUserId);
         if (toSession != null) {
             JSONObject jsonObject = new JSONObject();

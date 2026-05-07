@@ -13,7 +13,9 @@ public class InterceptorConfig extends WebMvcConfigurationSupport {
     protected void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor())
                 .addPathPatterns("/**")
+                // 登录与注册接口必须放行，否则用户无法在未登录状态下完成认证
                 .excludePathPatterns("/web/login","/web/register")
+                // 文件上传/下载也单独放行，保证富文本图片、商品图片等资源正常访问
                 .excludePathPatterns("/web/upload","/web/download/**");
         super.addInterceptors(registry);
     }
