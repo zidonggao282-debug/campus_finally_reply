@@ -27,13 +27,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public Account login(Account account) {
+        // 登录时按 用户名+密码 直接查询 sys_user 表
         User one = getOne(Wrappers.<User>lambdaQuery().eq(User::getUsername, account.getUsername()).eq(User::getPassword, account.getPassword()));
         if (one != null) {
             String role = "ROLE_USER";
+            // 把数据库中的用户资料复制到统一的 Account 对象中返回给前端
             BeanUtils.copyProperties(one,account);
+            // token 中保存 “用户id-角色”，签名密钥使用当前密码
             String token = TokenUtils.createToken( one.getId() + "-" + role, account.getPassword());
             account.setToken(token);
             account.setRole(role);
+            // 返回前主动清空密码，避免明文密码泄露给前端
             account.setPassword(null);
             return account;
         } else {
@@ -43,6 +47,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
 
     @Override
     public void register(Account account) {
+        // 注册前先检查用户名是否已存在
         User one = getOne(Wrappers.<User>lambdaQuery().eq(User::getUsername, account.getUsername()));
         if (one == null) {
             one = new User();
@@ -59,7 +64,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements IU
         wrapper.eq(User::getUsername, account.getUsername());
         wrapper.eq(User::getPassword, account.getPassword());
         wrapper.set(User::getPassword, account.getNewPassword());
-        // 执行更新操作
+        // 执行更新操作：只有用户名和旧密码都匹配时才能修改成功
         int updateCount = userMapper.update(null, wrapper);
         // 检查更新结果
         if (updateCount == 0) {

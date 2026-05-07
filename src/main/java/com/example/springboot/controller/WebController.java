@@ -30,6 +30,7 @@ import java.net.URLEncoder;
 @RequestMapping("/web")
 public class WebController {
 
+    // 文件统一保存到项目运行目录下的 files 文件夹中
     private static final String FILE_UPLOAD_PATH = System.getProperty("user.dir") + File.separator + "/files/";
 
     @Value("${ip}")
@@ -48,10 +49,12 @@ public class WebController {
      */
     @PostMapping("/login")
     public Result login(@RequestBody Account account) {
+        // 登录前先校验前端提交的必要字段是否齐全
         if (StrUtil.isBlank(account.getUsername()) || StrUtil.isBlank(account.getPassword()) || StrUtil.isBlank(account.getRole())) {
             return Result.error(Constants.CODE_400, "参数错误");
         }
 
+        // 根据登录角色分流到普通用户或管理员各自的登录逻辑
         if (StrUtil.equals(account.getRole(),"ROLE_USER")) {
             account = userService.login(account);
         }
@@ -71,6 +74,7 @@ public class WebController {
             return Result.error(Constants.CODE_400, "参数错误");
         }
 
+        // 与登录相同，注册也按角色分流处理
         if (StrUtil.equals(account.getRole(),"ROLE_USER")) {
             userService.register(account);
         }
@@ -89,6 +93,7 @@ public class WebController {
         if (StrUtil.isBlank(account.getPassword()) || StrUtil.isBlank(account.getNewPassword())) {
             return Result.error(Constants.CODE_400, "参数错误");
         }
+        // 当前登录人从 token 中读取，不允许前端随意指定其他用户名修改密码
         Account one = TokenUtils.getCurrentUser();
         account.setUsername(one.getUsername());
 
@@ -109,6 +114,7 @@ public class WebController {
     public Result userInfo() {
         Account account = TokenUtils.getCurrentUser();
 
+        // 根据角色查询当前登录人的完整资料
         if (StrUtil.equals(account.getRole(),"ROLE_USER")) {
             return Result.success(userService.getById(account.getId()));
         }
@@ -130,7 +136,7 @@ public class WebController {
         String originalFilename = file.getOriginalFilename();
         String type = FileUtil.extName(originalFilename);
 
-        // 定义一个文件唯一的标识码
+        // 定义一个文件唯一的标识码，避免重名覆盖
         String fileUUID = IdUtil.fastSimpleUUID() + StrUtil.DOT + type;
 
         File uploadFile = new File(FILE_UPLOAD_PATH + fileUUID);
@@ -142,7 +148,7 @@ public class WebController {
 
         // 文件保存到磁盘
         file.transferTo(uploadFile);
-        // 拼接文件地址
+        // 拼接文件地址，前端后续展示商品图、头像、聊天图片时会直接使用这个地址
         String url = "http://"+ip+":"+port+"/web/download/" + fileUUID;
         // 返回文件地址
         return url;
@@ -161,7 +167,7 @@ public class WebController {
         response.addHeader("Content-Disposition", "attachment;filename=" + URLEncoder.encode(fileUUID, "UTF-8"));
         response.setContentType("application/octet-stream");
 
-        // 读取文件的字节流
+        // 读取文件的字节流并写回给浏览器
         try {
             os.write(FileUtil.readBytes(uploadFile));
         } catch (Exception e) {

@@ -20,6 +20,8 @@ import java.util.Date;
 @Component
 public class TokenUtils {
 
+    // 这里使用静态服务对象，是为了让静态方法 getCurrentUser/createToken
+    // 也能访问到 Spring 容器中的用户服务与管理员服务
     private static IUserService staticUserService;
     private static IAdminService staticAdminService;
 
@@ -51,16 +53,19 @@ public class TokenUtils {
      */
     public static Account getCurrentUser() {
         try {
+            // 从当前线程绑定的 HTTP 请求中读取请求头 token
             HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
             String token = request.getHeader("token");
             if (StrUtil.isNotEmpty(token)) {
 
+                // token 的 audience 中保存的是 “用户id-角色”
                 String accountInfo = JWT.decode(token).getAudience().get(0);
                 String accountId = accountInfo.split("-")[0];
                 String accountRole = accountInfo.split("-")[1];
 
                 Account account = null;
 
+                // 根据角色去不同的数据表中查询当前登录人
                 if (StrUtil.equals(accountRole,"ROLE_USER")) {
                     account = staticUserService.getById(Integer.valueOf(accountId));
                 }

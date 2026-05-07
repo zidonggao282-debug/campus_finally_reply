@@ -42,8 +42,10 @@ public class OrdersController {
 
     @PostMapping
     public Result save(@RequestBody Orders orders) {
+        // 新建订单时，自动从商品表和地址表中补齐订单快照字段
         if (orders.getId() == null) {
             Goods goods = goodsService.getById(orders.getItemId());
+            // 订单号 = 时间戳 + 随机数字，保证基本唯一性
             orders.setNo(DateUtil.format(new Date(), "yyyyMMddHHmmss") + RandomUtil.randomNumbers(6));
             orders.setFromId(goods.getUserId());
             orders.setToId(TokenUtils.getCurrentUser().getId());
@@ -57,6 +59,7 @@ public class OrdersController {
             orders.setInfo(address.getInfo());
             orders.setName(address.getName());
             orders.setPhone(address.getPhone());
+            // 下单成功后立即把商品状态改为“已售出”，避免重复下单
             goods.setStatus("已售出");
             goodsService.updateById(goods);
         }
@@ -97,6 +100,7 @@ public class OrdersController {
         wrapper.isNotNull(Orders::getToReview);
         wrapper.isNotNull(Orders::getToRate);
 
+        // 提供卖家主页评价展示所需的精简数据结构
         List<Map<String, Object>> reviews = ordersService.list(wrapper).stream().map(item -> {
             Map<String, Object> review = new LinkedHashMap<>();
             review.put("id", item.getId());
@@ -118,6 +122,7 @@ public class OrdersController {
     public Result cancel(@PathVariable Integer id) {
         Orders orders = ordersService.getById(id);
         orders.setStatus("交易关闭");
+        // 订单取消后，需要把商品重新恢复为“已上架”
         Goods goods = goodsService.getById(orders.getItemId());
         goods.setStatus("已上架");
         goodsService.updateById(goods);
@@ -181,6 +186,7 @@ public class OrdersController {
         if (!StrUtil.equals(status, "全部")) {
             wrapper.eq(Orders::getStatus, status);
         }
+        // flag 控制当前分页是“我卖出的”还是“我买到的”
         if (StrUtil.equals(flag, "我卖出的")) {
             wrapper.eq(Orders::getFromId, account.getId());
         }

@@ -36,6 +36,7 @@ public class ChatController {
 
     @PostMapping
     public Result save(@RequestBody Chat chat) {
+        // 每发出一条消息，前端除了走 WebSocket 实时推送外，也会调用此接口落库保存聊天记录
         return Result.success(chatService.saveOrUpdate(chat));
     }
 
@@ -69,9 +70,10 @@ public class ChatController {
 
     @GetMapping("/message")
     public Result messages(@RequestParam Integer fromUserId,
-                          @RequestParam Integer toUserId) {
+                           @RequestParam Integer toUserId) {
 
         // 获取两个用户间的所有对话
+        // 条件 A：我发给对方；条件 B：对方发给我；最后按时间正序排列
         LambdaQueryWrapper<Chat> wrapper = new LambdaQueryWrapper<>();
         wrapper.and(
                 i -> i.eq(Chat::getFromUserId, fromUserId).eq(Chat::getToUserId, toUserId)
@@ -120,6 +122,7 @@ public class ChatController {
         //和自己沟通过的所有用户
         List<User> userList = userService.listByIds(userIds);
 
+        // 前端聊天侧边栏需要的是“用户资料 + 未读数 + 在线状态占位”这样的结构
         JSONArray array = new JSONArray();
         for (User user : userList) {
             JSONObject object = new JSONObject();
@@ -137,6 +140,7 @@ public class ChatController {
     public Result user(@PathVariable Integer id) {
         User user = userService.getById(id);
 
+        // 当“聊一聊”直接进入聊天页且还没有历史会话时，前端会调用这个接口补出对方信息
         JSONObject object = new JSONObject();
         object.set("id", user.getId());
         object.set("nickname", user.getNickname());
@@ -173,4 +177,5 @@ public class ChatController {
     }
 
 }
+
 
