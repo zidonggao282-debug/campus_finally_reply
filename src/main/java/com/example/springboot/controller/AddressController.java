@@ -27,6 +27,7 @@ public class AddressController {
 
     @PostMapping
     public Result save(@RequestBody Address address) {
+        // 新增地址时自动绑定当前登录用户
         if (address.getId() == null) {
             address.setUserId(TokenUtils.getCurrentUser().getId());
         }
@@ -45,6 +46,7 @@ public class AddressController {
 
     @GetMapping
     public Result findAll() {
+        // 前台确认订单页只读取当前用户自己的地址列表
         LambdaQueryWrapper<Address> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Address::getUserId,TokenUtils.getCurrentUser().getId());
         return Result.success(addressService.list(wrapper));

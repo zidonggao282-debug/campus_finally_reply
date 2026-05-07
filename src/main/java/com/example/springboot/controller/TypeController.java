@@ -47,11 +47,13 @@ public class TypeController {
     @GetMapping("/front")
     @AuthAccess
     public Result findFront() {
+        // 首页推荐分类接口：只取推荐状态的分类，并且限制返回 4 个分类卡片
         LambdaQueryWrapper<Type> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Type::getStatus,true)
                 .last("limit 4");
         List<Type> typeList = typeService.list(wrapper);
         for (Type type : typeList) {
+            // 每个推荐分类下再附带 3 个该分类的热门已上架商品
             LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(Goods::getTypeId,type.getId())
                         .eq(Goods::getStatus,"已上架")

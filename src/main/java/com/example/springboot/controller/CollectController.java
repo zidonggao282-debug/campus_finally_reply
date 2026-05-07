@@ -29,9 +29,12 @@ public class CollectController {
     public Result save(@RequestBody Collect collect) {
         Account currentUser = TokenUtils.getCurrentUser();
         try {
+            // 收藏时以后端当前登录人为准，防止前端伪造 userId
             collect.setUserId(currentUser.getId());
             collectService.saveOrUpdate(collect);
         }catch (Exception e){
+            // collect 表有 (user_id, item_id) 唯一约束
+            // 当重复收藏触发异常时，这里直接执行“取消收藏”逻辑，实现前端一键切换
             LambdaQueryWrapper<Collect> wrapper = new LambdaQueryWrapper<>();
             wrapper.eq(Collect::getUserId,currentUser.getId());
             wrapper.eq(Collect::getItemId,collect.getItemId());

@@ -37,12 +37,14 @@ public class GoodsController {
 
     @PostMapping
     public Result save(@RequestBody Goods goods) {
+        // 新增商品时自动补齐发布人、发布日期、初始状态、初始浏览量
         if (goods.getId() == null) {
             goods.setUserId(TokenUtils.getCurrentUser().getId());
             goods.setDate(DateUtil.today());
             goods.setStatus("已上架");
             goods.setNum(0);
         }
+        // saveOrUpdate 兼容新增和编辑
         return Result.success(goodsService.saveOrUpdate(goods));
     }
 
@@ -78,6 +80,7 @@ public class GoodsController {
     @GetMapping("/front")
     @AuthAccess
     public Result findFront() {
+        // 首页“精选好物”接口：按浏览量倒序，只返回已上架商品，限制 12 条
         LambdaQueryWrapper<Goods> wrapper = new LambdaQueryWrapper<>();
         wrapper.orderByDesc(Goods::getNum);
         wrapper.eq(Goods::getStatus,"已上架");
@@ -87,6 +90,7 @@ public class GoodsController {
     @GetMapping("/{id}")
     public Result findOne(@PathVariable Integer id) {
         Goods goods = goodsService.getById(id);
+        // 每次进入详情页都累计浏览量
         goods.setNum(goods.getNum()+1);
         goods.setIsCollected(false);
         // 检查当前用户是否已收藏该商品
@@ -121,6 +125,7 @@ public class GoodsController {
                                   @RequestParam Integer pageNum,
                                   @RequestParam Integer pageSize) {
 
+        // 先从收藏表中找到当前用户收藏过的商品 id 列表
         LambdaQueryWrapper<Collect> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(Collect::getUserId, TokenUtils.getCurrentUser().getId());
         List<Integer> ids = collectService.list(wrapper).stream().map(Collect::getItemId).collect(Collectors.toList());
@@ -139,6 +144,7 @@ public class GoodsController {
                                 @RequestParam Integer pageNum,
                                 @RequestParam Integer pageSize) {
 
+        // 前台搜索分页：支持关键词、分类、排序方式联合筛选
         LambdaQueryWrapper<Goods> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(Goods::getStatus,"已上架");
         if (StrUtil.equals(sortBy,"all")) {
